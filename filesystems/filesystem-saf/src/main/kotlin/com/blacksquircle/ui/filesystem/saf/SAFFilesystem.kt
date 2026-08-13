@@ -21,6 +21,7 @@ import androidx.core.net.toUri
 import com.blacksquircle.ui.filesystem.base.Filesystem
 import com.blacksquircle.ui.filesystem.base.model.FileModel
 import com.blacksquircle.ui.filesystem.base.model.FileParams
+import com.ibm.icu.text.CharsetDetector
 import kotlinx.coroutines.flow.Flow
 import java.io.BufferedReader
 import java.io.IOException
@@ -59,10 +60,21 @@ class SAFFilesystem(private val context: Context) : Filesystem {
 
     override fun loadFile(fileModel: FileModel, fileParams: FileParams): String {
         val fileUri = fileModel.fileUri.toUri()
-        // TODO chardet?
         context.contentResolver.openInputStream(fileUri)?.use { inputStream ->
-            return inputStream.bufferedReader(fileParams.charset)
-                .use(BufferedReader::readText)
+            val bytes = inputStream.readBytes()
+            val charset = if (fileParams.chardet) {
+                try {
+                    val charsetMatch = CharsetDetector()
+                        .setText(bytes)
+                        .detect()
+                    charset(charsetMatch.name)
+                } catch (e: Exception) {
+                    fileParams.charset
+                }
+            } else {
+                fileParams.charset
+            }
+            return String(bytes, charset)
         }
         throw IOException("Unable to open file: ${fileModel.fileUri}")
     }
@@ -70,7 +82,7 @@ class SAFFilesystem(private val context: Context) : Filesystem {
     override fun saveFile(fileModel: FileModel, text: String, fileParams: FileParams) {
         val fileUri = fileModel.fileUri.toUri()
         val fileText = text.replace(fileParams.linebreak.regex, fileParams.linebreak.replacement)
-        context.contentResolver.openOutputStream(fileUri)?.use { output ->
+        context.contentResolver.openOutputStream(fileUri, "wt")?.use { output ->
             output.bufferedWriter(fileParams.charset).use {
                 it.write(fileText)
             }

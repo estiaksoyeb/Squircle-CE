@@ -39,6 +39,7 @@ internal class MainActivity : ComponentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        intent?.addFlags(URI_PERMISSION_FLAGS)
         AppComponent.buildOrGet(this).inject(this)
         setContent {
             MainScreen(
@@ -51,6 +52,14 @@ internal class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        intent.addFlags(URI_PERMISSION_FLAGS)
         this.intent = intent
+    }
+
+    private companion object {
+        const val URI_PERMISSION_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+            Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
     }
 }
