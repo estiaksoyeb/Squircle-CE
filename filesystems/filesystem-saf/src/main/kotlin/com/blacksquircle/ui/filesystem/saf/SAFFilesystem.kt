@@ -22,7 +22,6 @@ import com.blacksquircle.ui.filesystem.base.Filesystem
 import com.blacksquircle.ui.filesystem.base.model.FileModel
 import com.blacksquircle.ui.filesystem.base.model.FileParams
 import com.ibm.icu.text.CharsetDetector
-import java.io.BufferedReader
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 
