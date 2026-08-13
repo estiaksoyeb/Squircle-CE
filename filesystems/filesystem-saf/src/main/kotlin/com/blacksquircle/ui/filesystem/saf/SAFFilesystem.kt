@@ -22,9 +22,9 @@ import com.blacksquircle.ui.filesystem.base.Filesystem
 import com.blacksquircle.ui.filesystem.base.model.FileModel
 import com.blacksquircle.ui.filesystem.base.model.FileParams
 import com.ibm.icu.text.CharsetDetector
-import kotlinx.coroutines.flow.Flow
 import java.io.BufferedReader
 import java.io.IOException
+import kotlinx.coroutines.flow.Flow
 
 class SAFFilesystem(private val context: Context) : Filesystem {
 
