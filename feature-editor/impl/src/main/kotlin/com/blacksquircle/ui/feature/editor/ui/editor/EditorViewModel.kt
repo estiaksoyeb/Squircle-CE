@@ -1231,7 +1231,10 @@ internal class EditorViewModel @Inject constructor(
             try {
                 /** Check if [document] is already added to tabs */
                 val existingIndex = documents.indexOf { it.document.fileUri == document.fileUri }
-                if (existingIndex != -1 && existingIndex == selectedPosition && documents[existingIndex].content != null) {
+                val isLoaded = existingIndex != -1 &&
+                    existingIndex == selectedPosition &&
+                    documents[existingIndex].content != null
+                if (isLoaded) {
                     _viewState.update { it.copy(isLoading = false) }
                     return@launch
                 }
