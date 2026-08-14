@@ -1134,7 +1134,22 @@ internal class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val document = documentRepository.openExternal(fileUri, documents.size)
-                loadDocument(document, fromUser = true)
+                val existingIndex = documents.indexOf { it.document.fileUri == document.fileUri }
+                if (existingIndex != -1) {
+                    val existingState = documents[existingIndex]
+                    selectedPosition = existingIndex
+                    _viewState.update {
+                        it.copy(
+                            selectedDocument = existingIndex,
+                            isLoading = existingState.content == null,
+                        )
+                    }
+                    if (existingState.content == null) {
+                        loadDocument(document, fromUser = false)
+                    }
+                } else {
+                    loadDocument(document, fromUser = true)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1216,7 +1231,8 @@ internal class EditorViewModel @Inject constructor(
             try {
                 /** Check if [document] is already added to tabs */
                 val existingIndex = documents.indexOf { it.document.fileUri == document.fileUri }
-                if (existingIndex == selectedPosition && selectedPosition != -1 && fromUser) {
+                if (existingIndex != -1 && existingIndex == selectedPosition && documents[existingIndex].content != null) {
+                    _viewState.update { it.copy(isLoading = false) }
                     return@launch
                 }
 
