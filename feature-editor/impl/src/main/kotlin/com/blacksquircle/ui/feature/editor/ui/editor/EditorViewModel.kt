@@ -127,7 +127,29 @@ internal class EditorViewModel @Inject constructor(
 
     fun onNewFileClicked() {
         viewModelScope.launch {
-            _viewEvent.send(EditorViewEvent.CreateFileContract)
+            try {
+                currentJob?.cancel()
+                val document = documentRepository.createDocument(documents.size)
+
+                documents = documents + DocumentState(document)
+                selectedPosition = documents.size - 1
+
+                _viewState.update {
+                    it.copy(
+                        documents = documents,
+                        selectedDocument = selectedPosition,
+                        isLoading = true,
+                    )
+                }
+
+                _viewEvent.send(EditorViewEvent.ScrollToEnd)
+                loadDocument(document, fromUser = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, e.message)
+                _viewEvent.send(ViewEvent.Toast(e.message.orEmpty()))
+            }
         }
     }
 
@@ -146,6 +168,13 @@ internal class EditorViewModel @Inject constructor(
 
                 val document = documents[selectedPosition].document
                 val content = documents[selectedPosition].content ?: return@launch
+
+                if (document.isNew) {
+                    /** Ask for the destination only when the file is first saved */
+                    val fileName = document.displayName.ifEmpty { defaultFileName() }
+                    _viewEvent.send(EditorViewEvent.SaveAsFileContract(fileName))
+                    return@launch
+                }
 
                 val updatedDocument = document.copy(
                     modified = false,
@@ -181,7 +210,8 @@ internal class EditorViewModel @Inject constructor(
                 return@launch
             }
             val document = documents[selectedPosition].document
-            _viewEvent.send(EditorViewEvent.SaveAsFileContract(document.displayName))
+            val fileName = document.displayName.ifEmpty { defaultFileName() }
+            _viewEvent.send(EditorViewEvent.SaveAsFileContract(fileName))
         }
     }
 
@@ -195,7 +225,29 @@ internal class EditorViewModel @Inject constructor(
                 val document = documents[selectedPosition].document
                 val content = documents[selectedPosition].content ?: return@launch
 
-                documentRepository.saveExternal(document, content, fileUri)
+                if (document.isNew) {
+                    /** Bind the chosen location to the document and persist its content */
+                    documentRepository.saveExternal(document, content, fileUri)
+                    val destination = documentRepository.attachDestination(document, fileUri)
+
+                    documents = documents.map { state ->
+                        if (state.document.uuid == document.uuid) {
+                            state.copy(document = destination)
+                        } else {
+                            state
+                        }
+                    }
+                    _viewState.update {
+                        it.copy(documents = documents)
+                    }
+                    settingsManager.selectedUuid = destination.uuid
+                    if (destination.language != document.language) {
+                        languageInteractor.registerGrammar(destination.language)
+                        _viewEvent.send(EditorViewEvent.LanguageChanged(destination.language))
+                    }
+                } else {
+                    documentRepository.saveExternal(document, content, fileUri)
+                }
 
                 val message = stringProvider.getString(R.string.editor_toast_file_saved)
                 _viewEvent.send(ViewEvent.Toast(message))
@@ -1420,6 +1472,14 @@ internal class EditorViewModel @Inject constructor(
         } else {
             state
         }
+    }
+
+    private fun defaultFileName(): String {
+        val baseName = stringProvider.getString(UiR.string.common_untitled)
+
+        // Number the suggested name when several untitled buffers are open
+        val newDocuments = documents.count { it.document.isNew }
+        return if (newDocuments <= 1) baseName else "$baseName $newDocuments"
     }
 
     private suspend fun loadSettings(): EditorSettings = EditorSettings(

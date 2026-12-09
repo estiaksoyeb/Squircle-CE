@@ -31,6 +31,7 @@ internal data class DocumentModel(
     val selectionStart: Int,
     val selectionEnd: Int,
     val gitRepository: String?,
+    val isNew: Boolean = false,
 ) {
     val scheme: String
         get() = fileUri.substringBefore("://")

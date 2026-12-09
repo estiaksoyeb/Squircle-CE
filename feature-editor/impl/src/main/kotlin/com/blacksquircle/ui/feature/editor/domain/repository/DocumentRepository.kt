@@ -25,11 +25,13 @@ internal interface DocumentRepository {
 
     suspend fun loadDocuments(): List<DocumentModel>
 
+    suspend fun createDocument(position: Int): DocumentModel
     suspend fun openDocument(fileModel: FileModel, position: Int): DocumentModel
     suspend fun loadDocument(document: DocumentModel): Content
     suspend fun saveDocument(document: DocumentModel, content: Content)
     suspend fun cacheDocument(document: DocumentModel, content: Content)
     suspend fun updateDocument(document: DocumentModel)
+    suspend fun attachDestination(document: DocumentModel, fileUri: Uri): DocumentModel
     suspend fun refreshDocument(document: DocumentModel)
 
     suspend fun reorderDocuments(from: DocumentModel, to: DocumentModel)

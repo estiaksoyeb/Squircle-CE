@@ -156,13 +156,6 @@ internal fun EditorScreen(
         onExtraOptionsClicked = viewModel::onExtraOptionsClicked,
     )
 
-    val defaultFileName = stringResource(UiR.string.common_untitled)
-    val newFileContract = rememberCreateFileContract(MimeType.TEXT) { result ->
-        when (result) {
-            is ContractResult.Success -> viewModel.onFileOpened(result.uri)
-            is ContractResult.Canceled -> Unit
-        }
-    }
     val openFileContract = rememberOpenFileContract { result ->
         when (result) {
             is ContractResult.Success -> viewModel.onFileOpened(result.uri)
@@ -190,9 +183,6 @@ internal fun EditorScreen(
                 is EditorViewEvent.ScrollToEnd -> {
                     tabsState.animateScrollToItem(viewState.documents.size)
                 }
-                is EditorViewEvent.CreateFileContract -> {
-                    newFileContract.launch(defaultFileName)
-                }
                 is EditorViewEvent.OpenFileContract -> {
                     openFileContract.launch(arrayOf(MimeType.ANY))
                 }
@@ -203,6 +193,9 @@ internal fun EditorScreen(
                     scope.launch {
                         editorController.send(event.command)
                     }
+                }
+                is EditorViewEvent.LanguageChanged -> {
+                    // The editor reloads itself when the language changes
                 }
             }
         }

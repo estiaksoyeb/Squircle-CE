@@ -41,6 +41,7 @@ class MigrationTest {
             Migrations.MIGRATION_2_3,
             Migrations.MIGRATION_3_4,
             Migrations.MIGRATION_4_5,
+            Migrations.MIGRATION_5_6,
         )
     }
 
@@ -187,6 +188,42 @@ class MigrationTest {
                 do {
                     val columnValue = cursor.getString(columnIndex)
                     assertEquals("custom", columnValue)
+                } while (cursor.moveToNext())
+            }
+        }
+    }
+
+    @Test
+    fun migrate5To6() {
+        // Given
+        helper.createDatabase(TEST_DB, 5).apply {
+            val values = ContentValues().apply {
+                put("uuid", "12345")
+                put("file_uri", "file:///storage/emulated/0/Documents/Test.txt")
+                put("filesystem_uuid", "local")
+                put("display_name", "Test.txt")
+                put("language", "text.plain")
+                put("modified", false)
+                put("position", 0)
+                put("scroll_x", 0)
+                put("scroll_y", 0)
+                put("selection_start", 0)
+                put("selection_end", 0)
+            }
+            insert(Tables.DOCUMENTS, SQLiteDatabase.CONFLICT_REPLACE, values)
+            close()
+        }
+
+        // When
+        val db = helper.runMigrationsAndValidate(TEST_DB, 6, true, Migrations.MIGRATION_5_6)
+
+        // Then
+        db.query("SELECT * FROM `${Tables.DOCUMENTS}`").use { cursor ->
+            if (cursor.moveToFirst()) {
+                val columnIndex = cursor.getColumnIndex("is_new")
+                do {
+                    val columnValue = cursor.getInt(columnIndex)
+                    assertEquals(0, columnValue)
                 } while (cursor.moveToNext())
             }
         }

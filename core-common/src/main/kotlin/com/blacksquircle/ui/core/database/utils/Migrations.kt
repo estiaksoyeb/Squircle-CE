@@ -71,4 +71,12 @@ object Migrations {
             db.execSQL("UPDATE `${Tables.WORKSPACES}` SET `type` = 'custom'")
         }
     }
+
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE `${Tables.DOCUMENTS}` ADD COLUMN `is_new` INTEGER NOT NULL DEFAULT 0"
+            )
+        }
+    }
 }

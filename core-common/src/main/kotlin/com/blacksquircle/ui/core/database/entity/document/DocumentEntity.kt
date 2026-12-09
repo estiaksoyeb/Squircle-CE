@@ -48,4 +48,6 @@ data class DocumentEntity(
     val selectionEnd: Int,
     @ColumnInfo(name = "git_repository")
     val gitRepository: String?,
+    @ColumnInfo(name = "is_new", defaultValue = "0")
+    val isNew: Boolean = false,
 )

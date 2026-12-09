@@ -73,6 +73,25 @@ interface DocumentDao {
     @Query("UPDATE `${Tables.DOCUMENTS}` SET `language` = :language WHERE `uuid` = :uuid")
     suspend fun updateLanguage(uuid: String, language: String)
 
+    @Query(
+        "UPDATE `${Tables.DOCUMENTS}` SET " +
+            "`file_uri` = :fileUri, " +
+            "`filesystem_uuid` = :filesystemUuid, " +
+            "`display_name` = :displayName, " +
+            "`language` = :language, " +
+            "`modified` = :modified, " +
+            "`is_new` = 0 " +
+            "WHERE `uuid` = :uuid"
+    )
+    suspend fun updateDestination(
+        uuid: String,
+        fileUri: String,
+        filesystemUuid: String,
+        displayName: String,
+        language: String,
+        modified: Boolean,
+    )
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(document: DocumentEntity): Long
 

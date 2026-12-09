@@ -46,6 +46,7 @@ import com.blacksquircle.ui.filesystem.local.LocalFilesystem
 import com.blacksquircle.ui.filesystem.saf.SAFFilesystem
 import io.github.rosemoe.sora.text.Content
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
 
 internal class DocumentRepositoryImpl(
@@ -60,6 +61,30 @@ internal class DocumentRepositoryImpl(
     override suspend fun loadDocuments(): List<DocumentModel> {
         return withContext(dispatcherProvider.io()) {
             documentDao.loadAll().map(DocumentMapper::toModel)
+        }
+    }
+
+    override suspend fun createDocument(position: Int): DocumentModel {
+        return withContext(dispatcherProvider.io()) {
+            val uuid = UUID.randomUUID().toString()
+            val document = DocumentModel(
+                uuid = uuid,
+                fileUri = "squircle://untitled/$uuid",
+                filesystemUuid = LocalFilesystem.LOCAL_UUID,
+                displayName = "",
+                language = LanguageScope.TEXT,
+                modified = true,
+                position = position,
+                scrollX = 0,
+                scrollY = 0,
+                selectionStart = 0,
+                selectionEnd = 0,
+                gitRepository = null,
+                isNew = true,
+            )
+            val documentEntity = DocumentMapper.toEntity(document)
+            documentDao.insert(documentEntity)
+            document
         }
     }
 
@@ -101,6 +126,10 @@ internal class DocumentRepositoryImpl(
 
             if (cacheManager.isCached(document)) {
                 cacheManager.loadContent(document)
+            } else if (document.isNew) {
+                Content().also { content ->
+                    cacheDocument(document, content)
+                }
             } else {
                 if (!context.isStorageAccessGranted()) {
                     throw PermissionException()
@@ -152,6 +181,43 @@ internal class DocumentRepositoryImpl(
         withContext(dispatcherProvider.io()) {
             val documentEntity = DocumentMapper.toEntity(document)
             documentDao.update(documentEntity)
+        }
+    }
+
+    override suspend fun attachDestination(document: DocumentModel, fileUri: Uri): DocumentModel {
+        return withContext(dispatcherProvider.io()) {
+            val displayName = fileUri.lastPathSegment
+                ?.substringAfterLast(File.separatorChar)
+                .orEmpty()
+                .ifEmpty { document.displayName }
+            val language = FileAssociation.guessLanguage(
+                "." + displayName.substringAfterLast('.')
+            ) ?: LanguageScope.TEXT
+
+            /** Move cached text to the new uuid before deleting the old one */
+            val destination = document.copy(
+                uuid = UUID.randomUUID().toString(),
+                fileUri = fileUri.toString(),
+                filesystemUuid = SAFFilesystem.SAF_UUID,
+                displayName = displayName,
+                language = language,
+                modified = false,
+                isNew = false,
+            )
+            if (cacheManager.isCached(document)) {
+                cacheManager.saveContent(destination, cacheManager.loadContent(document))
+            }
+            cacheManager.delete(document)
+
+            documentDao.updateDestination(
+                uuid = document.uuid,
+                fileUri = destination.fileUri,
+                filesystemUuid = destination.filesystemUuid,
+                displayName = destination.displayName,
+                language = destination.language,
+                modified = destination.modified,
+            )
+            destination
         }
     }
 

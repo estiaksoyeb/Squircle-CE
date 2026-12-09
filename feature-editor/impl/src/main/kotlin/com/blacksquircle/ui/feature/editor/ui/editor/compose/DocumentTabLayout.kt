@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.blacksquircle.ui.ds.PreviewBackground
 import com.blacksquircle.ui.ds.tabs.TabLayout
@@ -30,6 +31,7 @@ import com.blacksquircle.ui.feature.editor.domain.model.DocumentModel
 import com.blacksquircle.ui.feature.editor.ui.editor.model.DocumentState
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.blacksquircle.ui.ds.R as UiR
 
 private const val DragAlpha = 0.5f
 private const val IdleAlpha = 1.0f
@@ -61,8 +63,13 @@ internal fun DocumentTabLayout(
             key = { _, state -> state.document.uuid }
         ) { i, state ->
             ReorderableItem(reorderableLazyListState, state.document.uuid) { isDragging ->
+                val tabName = if (state.document.isNew) {
+                    stringResource(UiR.string.common_untitled)
+                } else {
+                    state.document.displayName
+                }
                 DocumentTab(
-                    name = state.document.displayName,
+                    name = tabName,
                     modified = state.document.modified,
                     selected = i == selectedIndex,
                     onDocumentClicked = { onDocumentClicked(state) },

@@ -47,6 +47,7 @@ internal object DocumentMapper {
             selectionStart = documentEntity.selectionStart,
             selectionEnd = documentEntity.selectionEnd,
             gitRepository = documentEntity.gitRepository,
+            isNew = documentEntity.isNew,
         )
     }
 
@@ -64,6 +65,7 @@ internal object DocumentMapper {
             selectionStart = documentModel.selectionStart,
             selectionEnd = documentModel.selectionEnd,
             gitRepository = documentModel.gitRepository,
+            isNew = documentModel.isNew,
         )
     }
 }

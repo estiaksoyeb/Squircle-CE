@@ -17,6 +17,7 @@
 package com.blacksquircle.ui.feature.editor.repository
 
 import android.content.Context
+import android.net.Uri
 import com.blacksquircle.ui.core.database.dao.document.DocumentDao
 import com.blacksquircle.ui.core.extensions.PermissionException
 import com.blacksquircle.ui.core.extensions.isStorageAccessGranted
@@ -30,6 +31,7 @@ import com.blacksquircle.ui.feature.explorer.api.factory.FilesystemFactory
 import com.blacksquircle.ui.filesystem.base.Filesystem
 import com.blacksquircle.ui.filesystem.base.model.FileModel
 import com.blacksquircle.ui.filesystem.base.model.LineBreak
+import com.blacksquircle.ui.filesystem.saf.SAFFilesystem
 import com.blacksquircle.ui.test.provider.TestDispatcherProvider
 import io.github.rosemoe.sora.text.Content
 import io.mockk.coEvery
@@ -290,5 +292,64 @@ class DocumentRepositoryImplTest {
 
         // Then
         coVerify(exactly = 1) { documentDao.updateLanguage(document.uuid, LanguageScope.C) }
+    }
+
+    @Test
+    fun `When document is created Then insert untitled document without file access`() = runTest {
+        // When
+        val document = documentRepository.createDocument(position = 3)
+
+        // Then
+        assertEquals(true, document.isNew)
+        assertEquals(3, document.position)
+        assertEquals("", document.displayName)
+        assertEquals(LanguageScope.TEXT, document.language)
+        coVerify(exactly = 1) { documentDao.insert(any()) }
+        verify(exactly = 0) { filesystem.loadFile(any(), any()) }
+    }
+
+    @Test
+    fun `When loading a new document Then create empty content without file access`() = runTest {
+        // Given
+        val document = createDocument("12345", "")
+        every { cacheManager.isCached(document) } returns false
+
+        // When
+        val content = documentRepository.loadDocument(document.copy(isNew = true))
+
+        // Then
+        assertEquals("", content.toString())
+        verify(exactly = 0) { filesystem.loadFile(any(), any()) }
+    }
+
+    @Test
+    fun `When destination is attached Then update uri and guess language`() = runTest {
+        // Given
+        val document = createDocument("12345", "").copy(isNew = true)
+        every { cacheManager.isCached(document) } returns false
+
+        // When
+        val destination = documentRepository.attachDestination(
+            document,
+            mockk<Uri>(relaxed = true) {
+                every { lastPathSegment } returns "notes.py"
+            },
+        )
+
+        // Then
+        assertEquals(false, destination.isNew)
+        assertEquals("notes.py", destination.displayName)
+        assertEquals(LanguageScope.PYTHON, destination.language)
+        assertEquals(SAFFilesystem.SAF_UUID, destination.filesystemUuid)
+        coVerify(exactly = 1) {
+            documentDao.updateDestination(
+                uuid = document.uuid,
+                fileUri = destination.fileUri,
+                filesystemUuid = destination.filesystemUuid,
+                displayName = "notes.py",
+                language = LanguageScope.PYTHON,
+                modified = false,
+            )
+        }
     }
 }
