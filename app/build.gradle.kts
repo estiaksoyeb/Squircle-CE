@@ -96,3 +96,11 @@ dependencies {
 baselineProfile {
     mergeIntoMain = true
 }
+
+composeCompiler {
+    // The mapping task parses every .class entry of each dependency JAR with
+    // ASM 9.8, which cannot read Java 24+ class files. Recent releases of
+    // jsch (META-INF/versions/24) trip it even though Android never loads
+    // those multi-release overrides, so the mapping file is disabled instead.
+    includeComposeMappingFile = false
+}
