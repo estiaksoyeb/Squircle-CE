@@ -40,6 +40,9 @@ android {
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             excludes += "META-INF/versions/11/OSGI-INF/MANIFEST.MF"
             excludes += "META-INF/versions/15/OSGI-INF/MANIFEST.MF"
+            // Bouncy Castle 1.83+ ships Java 25 classes that ASM 9.8 (Compose
+            // compiler) cannot parse, which breaks the release mapping task
+            excludes += "META-INF/versions/**"
         }
     }
     buildFeatures {
